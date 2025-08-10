@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Cricket Score Keeper</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .player-active {
+            background-color: #d1fae5;
+            border-left: 4px solid #10b981;
+        }
+        .bowler-active {
+            background-color: #fee2e2;
+            border-left: 4px solid #ef4444;
+        }
+        .selected-captain::after {
+            content: " (C)";
+            color: #f59e0b;
+            font-weight: bold;
+        }
+        .selected-wk::after {
+            content: " (WK)";
+            color: #3b82f6;
+            font-weight: bold;
+        }
+        #wagon-wheel {
+            width: 300px;
+            height: 300px;
+            margin: 0 auto;
+        }
+        .pagination-btn {
+            transition: all 0.2s;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <header class="mb-8">
+            <h1 class="text-3xl font-bold text-center text-gray-800">Advanced Cricket Score Keeper</h1>
+            <p class="text-center text-gray-600">Complete match tracking with wagon wheel and team management</p>
+        </header>
+
+        <!-- Match Setup Section -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8" id="setup-section">
+            <h2 class="text-xl font-semibold mb-4 text-gray-700">Match Setup</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Match Format</label>
+                    <select class="w-full px-3 py-2 border border-gray-300 rounded-md" id="match-format">
+                        <option value="test">Test Match</option>
+                        <option value="odi" selected>One Day International (ODI)</option>
+                        <option value="t20">Twenty20 (T20)</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Teams</label>
+                    <div class="flex space-x-2">
+                        <input type="text" class="flex-1 px-3 py-2 border border-gray-300 rounded-md" id="team1" placeholder="Team 1">
+                        <input type="text" class="flex-1 px-3 py-2 border border-gray-300 rounded-md" id="team2" placeholder="Team 2">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team 1 Players Setup -->
+            <div class="mb-6">
+                <h3 class="text-lg font-medium mb-3" id="team1-name-display">Team 1 Players</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full bg-gray-50 rounded-lg overflow-hidden">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="px-4 py-2 text-left">#</th>
+                                <th class="px-4 py-2 text-left">Player Name</th>
+                                <th class="px-4 py-2">Cap</th>
+                                <th class="px-4 py-2">WK</th>
+                            </tr>
+                        </thead>
+                        <tbody id="team1-player-table">
+                            <tr>
+                                <td colspan="4" class="px-4 py-2 text-center text-gray-500">No players added yet</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-3 grid grid-cols-1 md:grid-cols-3 gap-2">
+                    <input type="text" class="px-3 py-2 border border-gray-300 rounded-md" id="team1-player-input" placeholder="Player name">
+                    <button class="px-3 py-2 bg-blue-500 text-white rounded-md" id="add-team1-player">Add Player</button>
+                    <div>
+                        <button class="px-3 py-2 bg-gray-200 rounded-md w-full" id="clear-team1">Clear Team</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team 2 Players Setup -->
+            <div class="mb-6">
+                <h3 class="text-lg font-medium mb-3" id="team2-name-display">Team 2 Players</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full bg-gray-50 rounded-lg overflow-hidden">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="px-4 py-2 text-left">#</th>
+                                <th class="px-4 py-2 text-left">Player Name</th>
+                                <th class="px-4 py-2">Cap</th>
+                                <th class="px-4 py-2">WK</th>
+                            </tr>
+                        </thead>
+                        <tbody id="team2-player-table">
+                            <tr>
+                                <td colspan="4" class="px-4 py-2 text-center text-gray-500">No players added yet</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-3 grid grid-cols-1 md:grid-cols-3 gap-2">
+                    <input type="text" class="px-3 py-2 border border-gray-300 rounded-md" id="team2-player-input" placeholder="Player name">
+                    <button class="px-3 py-2 bg-blue-500 text-white rounded-md" id="add-team2-player">Add Player</button>
+                    <div>
+                        <button class="px-3 py-2 bg-gray-200 rounded-md w-full" id="clear-team2">Clear Team</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Start Match Button -->
+            <div class="mt-4 flex justify-end">
+                <button class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition" id="start-match">
+                    Start Match
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Scoring Interface -->
+        <div id="scoring-section" class="hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold text-gray-700" id="match-title">Match Title</h2>
+                    <div class="text-sm text-gray-500" id="match-status">1st Innings - In Progress</div>
+                </div>
+
+                <!-- Match Summary Row -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <!-- Score Summary -->
+                    <div class="bg-gray-100 rounded-lg p-4">
+                        <div class="flex justify-between mb-2">
+                            <span class="font-medium" id="batting-team">Team 1</span>
+                            <span class="font-bold" id="total-score">0/0 (0.0)</span>
+                        </div>
+                        <div class="flex justify-between text-sm text-gray-600">
+                            <span id="target-display"></span>
+                            <span id="run-rate">RR: 0.00</span>
+                        </div>
+                        <div class="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
+                            <div class="bg-gray-200 p-1 rounded">Overs: <span id="over-count">0.0</span></div>
+                            <div class="bg-gray-200 p-1 rounded">Extras: <span id="extras-count">0</span></div>
+                            <div class="bg-gray-200 p-1 rounded">Wides: <span id="wides-count">0</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Current Batsmen -->
+                    <div class="bg-gray-100 rounded-lg p-4">
+                        <div class="flex justify-between mb-2">
+                            <span class="font-medium">Batting - <span id="striker-name">Player 1</span> </span>
+                            <span class="font-bold" id="striker-score">0 (0)</span>
+                        </div>
+                        <div class="flex justify-between mb-2">
+                            <span class="font-medium">Non-Striker - <span id="non-striker-name">Player 2</span> </span>
+                            <span class="font-bold" id="non-striker-score">0 (0)</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="font-medium">Current Bowler - <span id="current-bowler">Player 3</span> </span>
+                            <span class="font-bold" id="bowler-score">0-0-0-0</span>
+                        </div>
+                    </div>
+
+                    <!-- Wagon Wheel -->
+                    <div class="bg-gray-100 rounded-lg p-4 flex flex-col items-center">
+                        <h3 class="font-medium mb-2">Wagon Wheel</h3>
+                        <div id="wagon-wheel">
+                            <canvas id="wagon-wheel-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scoring Controls -->
+                <div class="bg-gray-100 rounded-lg p-4 mb-6">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-medium">Score Runs</h3>
+                        <div class="flex space-x-2">
+                            <button class="px-3 py-1 bg-gray-200 rounded text-sm" id="undo-btn">Undo</button>
+                            <button class="px-3 py-1 bg-gray-200 rounded text-sm" id="change-ends-btn">Change Ends</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 sm:grid-cols-7 gap-3">
+                        <button class="p-2 bg-blue-100 border border-blue-200 rounded hover:bg-blue-200 transition" data-runs="0">Dot</button>
+                        <button class="p-2 bg-blue-100 border border-blue-200 rounded hover:bg-blue-200 transition" data-runs="1">1</button>
+                        <button class="p-2 bg-blue-100 border border-blue-200 rounded hover:bg-blue-200 transition" data-runs="2">2</button>
+                        <button class="p-2 bg-blue-100 border border-blue-200 rounded hover:bg-blue-200 transition" data-runs="3">3</button>
+                        <button class="p-2 bg-blue-100 border border-blue-200 rounded hover:bg-blue-200 transition" data-runs="4">4</button>
+                        <button class="p-2 bg-blue-100 border border-blue-200 rounded hover:bg-blue-200 transition" data-runs="6">6</button>
+                        <div class="flex justify-center items-center">
+                            <div class="relative group">
+                                <button class="p-2 bg-red-100 border border-red-200 rounded hover:bg-red-200 transition">+</button>
+                                <div class="absolute right-0 mt-1 w-48 bg-white shadow-lg rounded-md py-1 z-10 group-hover:block hidden">
+                                    <button class="block w-full text-left px-4 py-2 hover:bg-gray-100 text-sm" id="wide-btn">Wide (+1)</button>
+                                    <button class="block w-full text-left px-4 py-2 hover:bg-gray-100 text-sm" id="noball-btn">No Ball (+1)</button>
+                                    <button class="block w-full text-left px-4 py-2 hover:bg-gray-100 text-sm" id="bye-btn">Bye</button>
+                                    <button class="block w-full text-left px-4 py-2 hover:bg-gray-100 text-sm" id="lb-btn">Leg Bye</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Wicket Controls -->
+                <div class="bg-gray-100 rounded-lg p-4 mb-6">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-medium">Wicket Types</h3>
+                        <span id="wickets-count" class="text-sm">Wickets: 0</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-6 gap-3">
+                        <button class="p-2 bg-amber-100 border border-amber-200 rounded hover:bg-amber-200 transition" data-wicket="bowled">Bowled</button>
+                        <button class="p-2 bg-amber-100 border border-amber-200 rounded hover:bg-amber-200 transition" data-wicket="caught">Caught</button>
+                        <button class="p-2 bg-amber-100 border border-amber-200 rounded hover:bg-amber-200 transition" data-wicket="lbw">LBW</button>
+                        <button class="p-2 bg-amber-100 border border-amber-200 rounded hover:bg-amber-200 transition" data-wicket="runout">Run Out</button>
+                        <button class="p-2 bg-amber-100 border border-amber-200 rounded hover:bg-amber-200 transition" data-wicket="stumped">Stumped</button>
+                        <button class="p-2 bg-amber-100 border border-amber-200 rounded hover:bg-amber-200 transition" data-wicket="hitwicket">Hit Wicket</button>
+                    </div>
+                </div>
+
+                <!-- Match Actions & Batsman Management -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <!-- End Innings Button -->
+                    <button class="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 transition" id="end-innings-btn">
+                        End Innings
+                    </button>
+
+                    <!-- Batsman Management -->
+                    <div class="bg-gray-100 rounded-lg p-3">
+                        <h3 class="font-medium mb-2">Change Batsman</h3>
+                        <div class="flex space-x-2">
+                            <select class="flex-1 px-3 py-1 border border-gray-300 rounded-md" id="new-batsman-select">
+                                <option value="">Select batsman</option>
+                            </select>
+                            <button class="px-3 py-1 bg-blue-500 text-white rounded" id="replace-striker-btn">Replace</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Player Management and Scorecards -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <!-- Batting Team Players -->
+                <div class="bg-white rounded-lg shadow-md p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-semibold text-gray-700" id="batting-team-title">Team 1</h3>
+                        <span class="text-xs bg-gray-200 px-2 py-1 rounded">Batting</span>
+                    </div>
+                    <div class="overflow-auto max-h-64">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-2 py-1 text-left">#</th>
+                                    <th class="px-2 py-1 text-left">Player</th>
+                                    <th class="px-2 py-1 text-right">Runs</th>
+                                    <th class="px-2 py-1 text-right">Balls</th>
+                                </tr>
+                            </thead>
+                            <tbody id="batting-team-players">
+                                <!-- Players will be added here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Bowling Team Players -->
+                <div class="bg-white rounded-lg shadow-md p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-semibold text-gray-700" id="bowling-team-title">Team 2</h3>
+                        <span class="text-xs bg-gray-200 px-2 py-1 rounded">Bowling</span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="block text-xs text-gray-500 mb-1">Select Bowler</label>
+                        <select class="w-full px-2 py-1 text-sm border border-gray-300 rounded" id="bowler-select">
+                            <option value="">Select Bowler</option>
+                        </select>
+                    </div>
+                    <div class="overflow-auto max-h-48">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-2 py-1 text-left">#</th>
+                                    <th class="px-2 py-1 text-left">Bowler</th>
+                                    <th class="px-2 py-1 text-right">Overs</th>
+                                    <th class="px-2 py-1 text-right">Wkts</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bowling-team-players">
+                                <!-- Bowlers will be added here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Fall of Wickets -->
+                <div class="bg-white rounded-lg shadow-md p-4">
+                    <h3 class="font-semibold text-gray-700 mb-3">Fall of Wickets</h3>
+                    <div class="overflow-auto max-h-64">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-2 py-1 text-left">#</th>
+                                    <th class="px-2 py-1 text-left">Score</th>
+                                    <th class="px-2 py-1 text-left">Player</th>
+                                </tr>
+                            </thead>
+                            <tbody id="wickets-table">
+                                <!-- Wickets will be added here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Full Scorecard Link -->
+            <div class="text-center">
+                <button class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition" id="view-scorecard-btn">
+                    View Full Scorecard
+                </button>
+            </div>
+        </div>
+
+        <!-- Scorecard Modal -->
+        <div id="scorecard-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-auto">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-bold">Match Scorecard</h2>
+                        <button id="close-modal" class="text-gray-500 hover:text-gray-700">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                    
+                    <div id="scorecard-content">
+                        <!-- Scorecard content will be inserted here -->
+                    </div>
+                    
+                    <div class="mt-6 flex justify-center space-x-4">
+                        <button id="export-json" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition">
+                            Export as JSON
+                        </button>
+                        <button id="export-scorecard" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition">
+                            Export as PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Cricket Match State with enhanced player tracking
+        const matchState = {
+            format: 'odi',
+            teams: {
+                team1: {
+                    name: '',
+                    players: [], // Array of {id, name, isCaptain, isWK, position, runs, balls, fours, sixes, out, wicketType}
+                    innings: []
+                },
+                team2: {
+                    name: '',
+                    players: [],
+                    innings: []
+                }
+            },
+            currentInning: 0,
+            currentBatting: 'team1',
+            currentBowling: 'team2',
+            strikerId: null,
+            nonStrikerId: null,
+            currentBowlerId: null,
+            wagonWheel: {
+                dot: 0,
+                offside: { runs: 0, balls: 0 },
+                legside: { runs: 0, balls: 0 },
+                straight: { runs: 0, balls: 0 }
+            },
+            target: null,
+            started: false,
+            completed: false,
+            history: []
+        };
+
+        // Wagon Wheel Chart
+        let wagonWheelChart = null;
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            setupEventListeners();
+            updateTeamNameDisplays();
+            initializeWagonWheel();
+        });
+
+        function setupEventListeners() {
+            // Setup phase
+            document.getElementById('start-match').addEventListener('click', startMatch);
+            document.getElementById('add-team1-player').addEventListener('click', () => addPlayer('team1'));
+            document.getElementById('add-team2-player').addEventListener('click', () => addPlayer('team2'));
+            document.getElementById('clear-team1').addEventListener('click', () => clearTeam('team1'));
+            document.getElementById('clear-team2').addEventListener('click', () => clearTeam('team2'));
+            
+            // Scoring phase
+            document.querySelectorAll('[data-runs]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const runs = parseInt(this.getAttribute('data-runs'));
+                    scoreRuns(runs);
+                });
+            });
+            
+            document.getElementById('wide-btn').addEventListener('click', () => addExtra('wide'));
+            document.getElementById('noball-btn').addEventListener('click', () => addExtra('noball'));
+            document.getElementById('bye-btn').addEventListener('click', () => addExtra('bye'));
+            document.getElementById('lb-btn').addEventListener('click', () => addExtra('legbye'));
+            
+            document.querySelectorAll('[data-wicket]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const wicketType = this.getAttribute('data-wicket');
+                    takeWicket(wicketType);
+                });
+            });
+            
+            document.getElementById('bowler-select').addEventListener('change', changeBowler);
+            document.getElementById('new-batsman-select').addEventListener('change', updateReplaceButton);
+            document.getElementById('replace-striker-btn').addEventListener('click', replaceBatsman);
+            
+            document.getElementById('undo-btn').addEventListener('click', undoLastAction);
+            document.getElementById('change-ends-btn').addEventListener('click', changeEnds);
+            document.getElementById('end-innings-btn').addEventListener('click', endInnings);
+            
+            document.getElementById('view-scorecard-btn').addEventListener('click', showScorecard);
+            document.getElementById('close-modal').addEventListener('click', hideScorecard);
+            document.getElementById('export-json').addEventListener('click', exportAsJson);
+            document.getElementById('export-scorecard').addEventListener('click', exportAsPdf);
+            
+            // Update displays when team names change
+            team1Input.addEventListener('input', updateTeamNameDisplays);
+            team2Input.addEventListener('input', updateTeamNameDisplays);
+            matchFormat.addEventListener('change', updateMatchSettings);
+        }
+
+        function updateTeamNameDisplays() {
+            const team1Name = team1Input.value || 'Team 1';
+            const team2Name = team2Input.value || 'Team 2';
+            
+            document.getElementById('team1-name-display').textContent = `${team1Name} Players`;
+            document.getElementById('team2-name-display').textContent = `${team2Name} Players`;
+            
+            matchState.teams.team1.name = team1Name;
+            matchState.teams.team2.name = team2Name;
+        }
+
+        function updateMatchSettings() {
+            matchState.format = matchFormat.value;
+        }
+
+        function addPlayer(team) {
+            const inputElement = team === 'team1' ? document.getElementById('team1-player-input') : document.getElementById('team2-player-input');
+            const playerName = inputElement.value.trim();
+            
+            if (!playerName) return;
+            
+            const player = {
+                id: Date.now().toString(),
+                name: playerName,
+                isCaptain: false,
+                isWK: false,
+                position: matchState.teams[team].players.length + 1,
+                runs: 0,
+                balls: 0,
+                fours: 0,
+                sixes: 0,
+                out: false,
+                wicketType: null,
+                bowlerStats: {
+                    overs: 0,
+                    maidens: 0,
+                    runsConceded: 0,
+                    wickets: 0,
+                    ballsBowled: 0
+                }
+            };
+            
+            matchState.teams[team].players.push(player);
+            inputElement.value = '';
+            
+            renderTeamTable(team);
+        }
+
+        function clearTeam(team) {
+            matchState.teams[team].players = [];
+            renderTeamTable(team);
+        }
+
+        function renderTeamTable(team) {
+            const tableBody = document.getElementById(`${team}-player-table`);
+            tableBody.innerHTML = '';
+            
+            if (matchState.teams[team].players.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td colspan="4" class="px-4 py-2 text-center text-gray-500">No players added yet</td>`;
+                tableBody.appendChild(row);
+                return;
+            }
+            
+            matchState.teams[team].players.forEach((player, index) => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                
+                row.innerHTML = `
+                    <td class="px-4 py-2 border-b border-gray-200">${index + 1}</td>
+                    <td class="px-4 py-2 border-b border-gray-200">${player.name}</td>
+                    <td class="px-4 py-2 border-b border-gray-200 text-center">
+                        <button class="captain-toggle p-1 rounded ${player.isCaptain ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-600'}" 
+                                data-team="${team}" data-player="${player.id}">
+                            ${player.isCaptain ? '✓' : '+'}
+                        </button>
+                    </td>
+                    <td class="px-4 py-2 border-b border-gray-200 text-center">
+                        <button class="wk-toggle p-1 rounded ${player.isWK ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600'}" 
+                                data-team="${team}" data-player="${player.id}">
+                            ${player.isWK ? '✓' : '+'}
+                        </button>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+            
+            // Add event listeners for captain and wk toggles
+            document.querySelectorAll(`.captain-toggle[data-team="${team}"]`).forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const playerId = this.getAttribute('data-player');
+                    toggleCaptain(team, playerId);
+                });
+            });
+            
+            document.querySelectorAll(`.wk-toggle[data-team="${team}"]`).forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const playerId = this.getAttribute('data-player');
+                    toggleWK(team, playerId);
+                });
+            });
+        }
+
+        function toggleCaptain(team, playerId) {
+            // Remove captain from all players first
+            matchState.teams[team].players.forEach(player => {
+                player.isCaptain = false;
+            });
+            
+            // Set captain for selected player
+            const player = matchState.teams[team].players.find(p => p.id === playerId);
+            if (player) {
+                player.isCaptain = true;
+            }
+            
+            renderTeamTable(team);
+        }
+
+        function toggleWK(team, playerId) {
+            // Remove WK from all players first
+            matchState.teams[team].players.forEach(player => {
+                player.isWK = false;
+            });
+            
+            // Set WK for selected player
+            const player = matchState.teams[team].players.find(p => p.id === playerId);
+            if (player) {
+                player.isWK = true;
+            }
+            
+            renderTeamTable(team);
+        }
+
+        function startMatch() {
+            // Validate teams have players
+            if (matchState.teams.team1.players.length < 2 || matchState.teams.team2.players.length < 2) {
+                alert('Each team must have at least 2 players');
+                return;
+            }
+            
+            // Set initial batting order
+            matchState.strikerId = matchState.teams.team1.players[0].id;
+            matchState.nonStrikerId = matchState.teams.team1.players[1].id;
+            matchState.currentBowlerId = matchState.teams.team2.players[0].id;
+            
+            // Initialize innings
+            matchState.teams[matchState.currentBatting].innings.push({
+                runs: 0,
+                wickets: 0,
+                extras: 0,
+                wides: 0,
+                noballs: 0,
+                byes: 0,
+                legbyes: 0,
+                overs: 0,
+                balls: 0,
+                runRate: 0,
+                fallOfWickets: []
+            });
+            
+            // Set match status
+            matchState.started = true;
+            
+            // Update UI
+            setupSection.classList.add('hidden');
+            scoringSection.classList.remove('hidden');
+            
+            updateMatchDisplay();
+            updateBattingOrder();
+            updateBowlerSelect();
+        }
+
+        function updateMatchDisplay() {
+            const inning = getCurrentInning();
+            
+            document.getElementById('match-title').textContent = 
+                `${matchState.teams.team1.name} vs ${matchState.teams.team2.name}`;
+            
+            document.getElementById('match-status').textContent = 
+                `${getInningNumber()} Innings - In Progress`;
+            
+            const battingTeam = matchState.teams[matchState.currentBatting];
+            const bowlingTeam = matchState.teams[matchState.currentBowling];
+            
+            document.getElementById('batting-team').textContent = battingTeam.name;
+            document.getElementById('batting-team-title').textContent = battingTeam.name;
+            document.getElementById('bowling-team-title').textContent = bowlingTeam.name;
+            
+            // Update score display
+            document.getElementById('total-score').textContent = 
+                `${inning.runs}/${inning.wickets} (${inning.overs}.${inning.balls})`;
+            
+            document.getElementById('over-count').textContent = `${inning.overs}.${inning.balls}`;
+            document.getElementById('extras-count').textContent = inning.extras;
+            document.getElementById('wides-count').textContent = inning.wides;
+            
+            // Update run rate
+            const totalBalls = inning.overs * 6 + inning.balls;
+            inning.runRate = totalBalls > 0 ? (inning.runs / totalBalls * 6).toFixed(2) : 0;
+            document.getElementById('run-rate').textContent = `RR: ${inning.runRate}`;
+            
+            // Update target display if applicable
+            if (matchState.target) {
+                document.getElementById('target-display').textContent = `Target: ${matchState.target}`;
+            } else {
+                document.getElementById('target-display').textContent = '';
+            }
+            
+            // Update wicket count
+            document.getElementById('wickets-count').textContent = `Wickets: ${inning.wickets}`;
+            
+            // Update wagon wheel
+            updateWagonWheel();
+        }
+
+        function updateBattingOrder() {
+            const battingTeam = matchState.teams[matchState.currentBatting];
+            const striker = battingTeam.players.find(p => p.id === matchState.strikerId);
+            const nonStriker = battingTeam.players.find(p => p.id === matchState.nonStrikerId);
+            
+            // Update current batsmen display
+            document.getElementById('striker-name').textContent = striker.name;
+            document.getElementById('striker-score').textContent = 
+                `${striker.runs} (${striker.balls}${striker.isCaptain ? ', C' : ''}${striker.isWK ? ', WK' : ''})`;
+            
+            document.getElementById('non-striker-name').textContent = nonStriker.name;
+            document.getElementById('non-striker-score').textContent = 
+                `${nonStriker.runs} (${nonStriker.balls}${nonStriker.isCaptain ? ', C' : ''}${nonStriker.isWK ? ', WK' : ''})`;
+            
+            // Update batsman select dropdown
+            const batsmanSelect = document.getElementById('new-batsman-select');
+            batsmanSelect.innerHTML = '<option value="">Select batsman</option>';
+            
+            battingTeam.players.forEach(player => {
+                if (!player.out && player.id !== matchState.nonStrikerId) {
+                    const option = document.createElement('option');
+                    option.value = player.id;
+                    option.textContent = `${player.name} ${player.isCaptain ? '(C)' : ''} ${player.isWK ? '(WK)' : ''}`;
+                    batsmanSelect.appendChild(option);
+                }
+            });
+            
+            // Render batting team players table
+            renderBattingTeamTable();
+        }
+
+        function renderBattingTeamTable() {
+            const battingTeam = matchState.teams[matchState.currentBatting];
+            const tableBody = document.getElementById('batting-team-players');
+            tableBody.innerHTML = '';
+            
+            battingTeam.players.forEach(player => {
+                const row = document.createElement('tr');
+                
+                // Highlight active batsmen
+                if (player.id === matchState.strikerId || player.id === matchState.nonStrikerId) {
+                    row.className = 'player-active';
+                }
+                
+                row.innerHTML = `
+                    <td class="px-2 py-1">${player.position}</td>
+                    <td class="px-2 py-1">
+                        ${player.name} 
+                        ${player.isCaptain ? '<span class="text-yellow-600 font-bold">(C)</span>' : ''}
+                        ${player.isWK ? '<span class="text-blue-600 font-bold">(WK)</span>' : ''}
+                    </td>
+                    <td class="px-2 py-1 text-right">${player.runs}</td>
+                    <td class="px-2 py-1 text-right">${player.balls}</td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        function updateBowlerSelect() {
+            const bowlingTeam = matchState.teams[matchState.currentBowling];
+            const bowlerSelect = document.getElementById('bowler-select');
+            bowlerSelect.innerHTML = '<option value="">Select Bowler</option>';
+            
+            bowlingTeam.players.forEach(player => {
+                const option = document.createElement('option');
+                option.value = player.id;
+                option.textContent = player.name;
+                if (player.id === matchState.currentBowlerId) {
+                    option.selected = true;
+                }
+                bowlerSelect.appendChild(option);
+            });
+            
+            // Update bowler display
+            const bowler = bowlingTeam.players.find(p => p.id === matchState.currentBowlerId);
+            if (bowler) {
+                const bowlerStats = bowler.bowlerStats;
+                document.getElementById('current-bowler').textContent = bowler.name;
+                document.getElementById('bowler-score').textContent = 
+                    `${bowlerStats.overs}-${bowlerStats.maidens}-${bowlerStats.runsConceded}-${bowlerStats.wickets}`;
+            }
+            
+            renderBowlingTeamTable();
+        }
+
+        function renderBowlingTeamTable() {
+            const bowlingTeam = matchState.teams[matchState.currentBowling];
+            const tableBody = document.getElementById('bowling-team-players');
+            tableBody.innerHTML = '';
+            
+            bowlingTeam.players.forEach(player => {
+                const row = document.createElement('tr');
+                
+                // Highlight current bowler
+                if (player.id === matchState.currentBowlerId) {
+                    row.className = 'bowler-active';
+                }
+                
+                const bowlerStats = player.bowlerStats;
+                row.innerHTML = `
+                    <td class="px-2 py-1">${player.position}</td>
+                    <td class="px-2 py-1">${player.name}</td>
+                    <td class="px-2 py-1 text-right">${bowlerStats.overs}.${bowlerStats.ballsBowled % 6}</td>
+                    <td class="px-2 py-1 text-right">${bowlerStats.wickets}</td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        function updateWagonWheel() {
+            const data = {
+                labels: ['Off Side', 'Leg Side', 'Straight'],
+                datasets: [{
+                    data: [
+                        matchState.wagonWheel.offside.runs,
+                        matchState.wagonWheel.legside.runs,
+                        matchState.wagonWheel.straight.runs
+                    ],
+                    backgroundColor: [
+                        'rgba(54, 162, 235, 0.5)',
+                        'rgba(255, 99, 132, 0.5)',
+                        'rgba(75, 192, 192, 0.5)'
+                    ],
+                    borderColor: [
+                        'rgba(54, 162, 235, 1)',
+                        'rgba(255, 99, 132, 1)',
+                        'rgba(75, 192, 192, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            };
+
+            const config = {
+                type: 'polarArea',
+                data: data,
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const balls = label === 'Off Side' ? matchState.wagonWheel.offside.balls : 
+                                                label === 'Leg Side' ? matchState.wagonWheel.legside.balls : 
+                                                matchState.wagonWheel.straight.balls;
+                                    return `${label}: ${value} runs (${balls} balls)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+
+            const ctx = document.getElementById('wagon-wheel-chart').getContext('2d');
+            if (wagonWheelChart) {
+                wagonWheelChart.data = data;
+                wagonWheelChart.update();
+            } else {
+                wagonWheelChart = new Chart(ctx, config);
+            }
+        }
+
+        function scoreRuns(runs) {
+            const inning = getCurrentInning();
+            const battingTeam = matchState.teams[matchState.currentBatting];
+            const striker = battingTeam.players.find(p => p.id === matchState.strikerId);
+            const bowler = matchState.teams[matchState.currentBowling].players.find(p => p.id === matchState.currentBowlerId);
+            
+            // Update batsman stats
+            striker.runs += runs;
+            striker.balls += 1;
+            
+            if (runs === 4) {
+                striker.fours += 1;
+            } else if (runs === 6) {
+                striker.sixes += 1;
+            }
+            
+            // Update bowler stats
+            bowler.bowlerStats.ballsBowled += 1;
+            bowler.bowlerStats.runsConceded += runs;
+            
+            // Update wagon wheel based on shot direction (simplified logic)
+            if (runs === 0) {
+                matchState.wagonWheel.dot += 1;
+            } else if (runs <= 3) {
+                matchState.wagonWheel.straight.runs += runs;
+                matchState.wagonWheel.straight.balls += 1;
+            } else if (Math.random() > 0.5) {
+                matchState.wagonWheel.offside.runs += runs;
+                matchState.wagonWheel.offside.balls += 1;
+            } else {
+                matchState.wagonWheel.legside.runs += runs;
+                matchState.wagonWheel.legside.balls += 1;
+            }
+            
+            // Update innings total
+            inning.runs += runs;
+            inning.balls += 1;
+            if (inning.balls === 6) {
+                inning.overs += 1;
+                inning.balls = 0;
+                
+                // Check for maiden over
+                if (bowler.bowlerStats.ballsBowled % 6 === 0 && 
+                    bowler.bowlerStats.runsConceded - (bowler.bowlerStats.runsConceded - runs) === 0) {
+                    bowler.bowlerStats.maidens += 1;
+                }
+                
+                // Change ends (rotate strike)
+                changeEnds();
+            }
+            
+            // Update partnership
+            updatePartnership();
+            
+            // Add to history for undo
+            addHistory('score', { runs });
+            
+            // Update UI
+            updateMatchDisplay();
+            updateBattingOrder();
+            updateBowlerSelect();
+        }
+
+        function addExtra(type) {
+            const inning = getCurrentInning();
+            const bowler = matchState.teams[matchState.currentBowling].players.find(p => p.id === matchState.currentBowlerId);
+            
+            inning.runs += 1;
+            inning.extras += 1;
+            
+            if (type === 'wide') {
+                inning.wides += 1;
+                bowler.bowlerStats.ballsBowled -= 1; // Wide doesn't count as ball faced
+                addHistory('wide');
+            } else if (type === 'noball') {
+                inning.noballs += 1;
+                bowler.bowlerStats.ballsBowled -= 1; // No ball doesn't count as ball faced
+                addHistory('noball');
+            } else if (type === 'bye') {
+                inning.byes += 1;
+                addHistory('bye');
+            } else if (type === 'legbye') {
+                inning.legbyes += 1;
+                addHistory('legbye');
+            }
+            
+            updateMatchDisplay();
+        }
+
+        function takeWicket(type) {
+            const inning = getCurrentInning();
+            const battingTeam = matchState.teams[matchState.currentBatting];
+            const bowler = matchState.teams[matchState.currentBowling].players.find(p => p.id === matchState.currentBowlerId);
+            const striker = battingTeam.players.find(p => p.id === matchState.strikerId);
+            
+            // Update batsman
+            striker.out = true;
+            striker.wicketType = type;
+            
+            // Update bowler stats if applicable
+            if (type !== 'runout') {
+                bowler.bowlerStats.wickets += 1;
+                bowler.bowlerStats.ballsBowled += 1;
+            }
+            
+            // Update innings
+            inning.wickets += 1;
+            inning.balls += 1;
+            
+            // Add to fall of wickets
+            inning.fallOfWickets.push({
+                player: striker.name,
+                score: inning.runs,
+                wicketType: type,
+                bowler: type !== 'runout' ? bowler.name : '',
+                over: `${inning.overs}.${inning.balls}`
+            });
+            
+            // Update wagon wheel
+            matchState.wagonWheel.dot += 1;
+            
+            // Find next batsman
+            const nextBatsman = battingTeam.players.find(p => !p.out && p.id !== matchState.nonStrikerId);
+            
+            if (nextBatsman) {
+                // Add to history for undo
+                addHistory('wicket', { 
+                    wicketType: type,
+                    strikerId: striker.id,
+                    newStrikerId: nextBatsman.id
+                });
+                
+                matchState.strikerId = nextBatsman.id;
+                
+                // Update partnership
+                updatePartnership();
+                
+                if (inning.balls === 6) {
+                    inning.overs += 1;
+                    inning.balls = 0;
+                }
+                
+                // Update UI
+                updateMatchDisplay();
+                updateBattingOrder();
+                updateBowlerSelect();
+                updateWicketsTable();
+            } else {
+                // All out
+                endInnings();
+            }
+        }
+
+        function updateWicketsTable() {
+            const inning = getCurrentInning();
+            const tableBody = document.getElementById('wickets-table');
+            tableBody.innerHTML = '';
+            
+            inning.fallOfWickets.forEach((wicket, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-2 py-1">${index + 1}</td>
+                    <td class="px-2 py-1">${wicket.score}/${index + 1}</td>
+                    <td class="px-2 py-1">${wicket.player} ${wicket.wicketType !== 'runout' ? `b ${wicket.bowler}` : 'run out'}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // Update last wicket display
+            if (inning.fallOfWickets.length > 0) {
+                const lastWicket = inning.fallOfWickets[inning.fallOfWickets.length - 1];
+                document.getElementById('last-wicket').textContent = 
+                    `${lastWicket.player} ${lastWicket.wicketType !== 'runout' ? `b ${lastWicket.bowler}` : 'run out'} - ${lastWicket.score}/${inning.fallOfWickets.length}`;
+            }
+        }
+
+        function updatePartnership() {
+            const inning = getCurrentInning();
+            const battingTeam = matchState.teams[matchState.currentBatting];
+            
+            if (inning.fallOfWickets.length === 0) {
+                const striker = battingTeam.players.find(p => p.id === matchState.strikerId);
+                const nonStriker = battingTeam.players.find(p => p.id === matchState.nonStrikerId);
+                const partnershipRuns = striker.runs + nonStriker.runs;
+                const partnershipBalls = striker.balls + nonStriker.balls;
+                document.getElementById('partnership').textContent = `${partnershipRuns} (${partnershipBalls})`;
+            } else {
+                const lastFallIndex = inning.fallOfWickets.length - 1;
+                const previousFall = lastFallIndex >= 0 ? inning.fallOfWickets[lastFallIndex].score : 0;
+                const currentRuns = inning.runs;
+                const partnershipRuns = currentRuns - previousFall;
+                
+                // Count balls since last wicket
+                let partnershipBalls = 0;
+                const striker = battingTeam.players.find(p => p.id === matchState.strikerId);
+                const nonStriker = battingTeam.players.find(p => p.id === matchState.nonStrikerId);
+                
+                partnershipBalls = striker.balls;
+                if (!striker.out) {
+                    partnershipBalls += nonStriker.balls;
+                }
+                
+                document.getElementById('partnership').textContent = `${partnershipRuns} (${partnershipBalls})`;
+            }
+        }
+
+        function changeBowler() {
+            const newBowlerId = bowlerSelect.value;
+            if (!newBowlerId) return;
+            
+            const bowler = matchState.teams[matchState.currentBowling].players.find(p => p.id === matchState.currentBowlerId);
+            
+            // Add to history for undo
+            addHistory('changeBowler', {
+                oldBowlerId: matchState.currentBowlerId,
+                newBowlerId: newBowlerId
+            });
+            
+            matchState.currentBowlerId = newBowlerId;
+            
+            // Update UI
+            updateBowlerSelect();
+        }
+
+        function updateReplaceButton() {
+            const newBatsmanId = document.getElementById('new-batsman-select').value;
+            document.getElementById('replace-striker-btn').disabled = !newBatsmanId;
+        }
+
+        function replaceBatsman() {
+            const newBatsmanId = document.getElementById('new-batsman-select').value;
+            if (!newBatsmanId) return;
+            
+            // Add to history for undo
+            addHistory('replaceBatsman', {
+                oldStrikerId: matchState.strikerId,
+                newStrikerId: newBatsmanId
+            });
+            
+            matchState.strikerId = newBatsmanId;
+            
+            // Update UI
+            updateBattingOrder();
+            document.getElementById('new-batsman-select').value = '';
+            document.getElementById('replace-striker-btn').disabled = true;
+        }
+
+        function changeEnds() {
+            // Add to history for undo
+            addHistory('changeEnds');
+            
+            // Swap striker and non-striker
+            const temp = matchState.strikerId;
+            matchState.strikerId = matchState.nonStrikerId;
+            matchState.nonStrikerId = temp;
+            
+            // Update UI
+            updateBattingOrder();
+        }
+
+        function endInnings() {
+            const inning = getCurrentInning();
+            
+            // Check if all out
+            const battingTeam = matchState.teams[matchState.currentBatting];
+            const wicketsTaken = inning.wickets;
+            const allOut = wicketsTaken >= battingTeam.players.length - 1;
+            
+            // Set target if first innings
+            if (matchState.currentInning === 0) {
+                const target = inning.runs + 1;
+                matchState.target = target;
+            }
+            
+            // Update match state
+            matchState.currentInning += 1;
+            
+            // Switch batting and bowling teams
+            const temp = matchState.currentBatting;
+            matchState.currentBatting = matchState.currentBowling;
+            matchState.currentBowling = temp;
+            
+            // Reset striker and non-striker
+            const newBattingTeam = matchState.teams[matchState.currentBatting];
+            matchState.strikerId = newBattingTeam.players[0].id;
+            matchState.nonStrikerId = newBattingTeam.players[1].id;
+            
+            // Set new bowler
+            matchState.currentBowlerId = matchState.teams[matchState.currentBowling].players[0].id;
+            
+            // Initialize new innings
+            matchState.teams[matchState.currentBatting].innings.push({
+                runs: 0,
+                wickets: 0,
+                extras: 0,
+                wides: 0,
+                noballs: 0,
+                byes: 0,
+                legbyes: 0,
+                overs: 0,
+                balls: 0,
+                runRate: 0,
+                fallOfWickets: []
+            });
+            
+            // Reset wagon wheel for new innings
+            matchState.wagonWheel = {
+                dot: 0,
+                offside: { runs: 0, balls: 0 },
+                legside: { runs: 0, balls: 0 },
+                straight: { runs: 0, balls: 0 }
+            };
+            
+            // Update UI
+            updateMatchDisplay();
+            updateBattingOrder();
+            updateBowlerSelect();
+            updateWicketsTable();
+        }
+
+        function addHistory(action, data = {}) {
+            matchState.history.push({
+                action,
+                data,
+                state: JSON.parse(JSON.stringify(matchState))
+            });
+            
+            // Limit history to last 50 actions
+            if (matchState.history.length > 50) {
+                matchState.history.shift();
+            }
+        }
+
+        function undoLastAction() {
+            if (matchState.history.length === 0) return;
+            
+            const lastAction = matchState.history.pop();
+            
+            // Restore state
+            Object.assign(matchState, lastAction.state);
+            
+            // Update UI
+            updateMatchDisplay();
+            updateBattingOrder();
+            updateBowlerSelect();
+            updateWicketsTable();
+        }
+
+        function getCurrentInning() {
+            return matchState.teams[matchState.currentBatting].innings[matchState.currentInning];
+        }
+
+        function getInningNumber() {
+            const inningNames = ['1st', '2nd', '3rd', '4th'];
+            return inningNames[matchState.currentInning] || `${matchState.currentInning + 1}th`;
+        }
+
+        function showScorecard() {
+            const modal = document.getElementById('scorecard-modal');
+            const content = document.getElementById('scorecard-content');
+            
+            // Generate scorecard HTML
+            content.innerHTML = generateScorecardHTML();
+            
+            // Show modal
+            modal.classList.remove('hidden');
+        }
+
+        function hideScorecard() {
+            document.getElementById('scorecard-modal').classList.add('hidden');
+        }
+
+        function generateScorecardHTML() {
+            let html = `
+                <div class="mb-6">
+                    <h3 class="text-lg font-bold mb-2">${matchState.teams.team1.name} vs ${matchState.teams.team2.name}</h3>
+                    <p class="text-sm text-gray-600">Format: ${matchState.format.toUpperCase()}</p>
+                </div>
+            `;
+            
+            // Team 1 innings
+            if (matchState.teams.team1.innings.length > 0) {
+                html += `<div class="mb-8">`;
+                html += `<h4 class="font-bold mb-2">${matchState.teams.team1.name} Batting</h4>`;
+                html += `<div class="overflow-x-auto">`;
+                html += `<table class="w-full text-sm border-collapse">`;
+                html += `
+                    <thead>
+                        <tr class="bg-gray-100">
+                            <th class="px-3 py-2 text-left border">Batsman</th>
+                            <th class="px-3 py-2 text-right border">Status</th>
+                            <th class="px-3 py-2 text-right border">R</th>
+                            <th class="px-3 py-2 text-right border">B</th>
+                            <th class="px-3 py-2 text-right border">4s</th>
+                            <th class="px-3 py-2 text-right border">6s</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                `;
+                
+                matchState.teams.team1.players.forEach(player => {
+                    const status = player.out ? 
+                        `b ${player.wicketType === 'runout' ? 'run out' : 'bowled'}` : 
+                        (player.id === matchState.strikerId || player.id === matchState.nonStrikerId) ? 'batting' : '';
+                    
+                    html += `
+                        <tr class="border-t">
+                            <td class="px-3 py-2 border">
+                                ${player.name}
+                                ${player.isCaptain ? '<span class="text-yellow-600 font-bold"> (C)</span>' : ''}
+                                ${player.isWK ? '<span class="text-blue-600 font-bold"> (WK)</span>' : ''}
+                            </td>
+                            <td class="px-3 py-2 text-right border">${status}</td>
+                            <td class="px-3 py-2 text-right border">${player.runs}</td>
+                            <td class="px-3 py-2 text-right border">${player.balls}</td>
+                            <td class="px-3 py-2 text-right border">${player.fours}</td>
+                            <td class="px-3 py-2 text-right border">${player.sixes}</td>
+                        </tr>
+                    `;
+                });
+                
+                html += `</tbody></table></div>`;
+                
+                // Bowling for team 2
+                html += `<h4 class="font-bold mt-4 mb-2">${matchState.teams.team2.name} Bowling</h4>`;
+                html += `<div class="overflow-x-auto">`;
+                html += `<table class="w-full text-sm border-collapse">`;
+                html += `
+                    <thead>
+                        <tr class="bg-gray-100">
+                            <th class="px-3 py-2 text-left border">Bowler</th>
+                            <th class="px-3 py-2 text-right border">O</th>
+                            <th class="px-3 py-2 text-right border">M</th>
+                            <th class="px-3 py-2 text-right border">R</th>
+                            <th class="px-3 py-2 text-right border">W</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                `;
+                
+                matchState.teams.team2.players.forEach(player => {
+                    const stats = player.bowlerStats;
+                    if (stats.overs > 0 || stats.ballsBowled > 0) {
+                        html += `
+                            <tr class="border-t">
+                                <td class="px-3 py-2 border">${player.name}</td>
+                                <td class="px-3 py-2 text-right border">${stats.overs}.${stats.ballsBowled % 6}</td>
+                                <td class="px-3 py-2 text-right border">${stats.maidens}</td>
+                                <td class="px-3 py-2 text-right border">${stats.runsConceded}</td>
+                                <td class="px-3 py-2 text-right border">${stats.wickets}</td>
+                            </tr>
+                        `;
+                    }
+                });
+                
+                html += `</tbody></table></div>`;
+                
+                // Team 1 innings summary
+                const team1Inning = matchState.teams.team1.innings[0];
+                html += `
+                    <div class="mt-4 text-sm">
+                        <p><strong>Total:</strong> ${team1Inning.runs}/${team1Inning.wickets} (${team1Inning.overs}.${team1Inning.balls} overs)</p>
+                        <p><strong>Extras:</strong> ${team1Inning.extras} (w ${team1Inning.wides}, nb ${team1Inning.noballs}, b ${team1Inning.byes}, lb ${team1Inning.legbyes})</p>
+                    </div>
+                `;
+                html += `</div>`;
+            }
+            
+            // Team 2 innings
+            if (matchState.teams.team2.innings.length > 0) {
+                html += `<div class="mb-8">`;
+                html += `<h4 class="font-bold mb-2">${matchState.teams.team2.name} Batting</h4>`;
+                html += `<div class="overflow-x-auto">`;
+                html += `<table class="w-full text-sm border-collapse">`;
+                html += `
+                    <thead>
+                        <tr class="bg-gray-100">
+                            <th class="px-3 py-2 text-left border">Batsman</th>
+                            <th class="px-3 py-2 text-right border">Status</th>
+                            <th class="px-3 py-2 text-right border">R</th>
+                            <th class="px-3 py-2 text-right border">B</th>
+                            <th class="px-3 py-2 text-right border">4s</th>
+                            <th class="px-3 py-2 text-right border">6s</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                `;
+                
+                matchState.teams.team2.players.forEach(player => {
+                    const status = player.out ? 
+                        `b ${player.wicketType === 'runout' ? 'run out' : 'bowled'}` : 
+                        (player.id === matchState.strikerId || player.id === matchState.nonStrikerId) ? 'batting' : '';
+                    
+                    html += `
+                        <tr class="border-t">
+                            <td class="px-3 py-2 border">
+                                ${player.name}
+                                ${player.isCaptain ? '<span class="text-yellow-600 font-bold"> (C)</span>' : ''}
+                                ${player.isWK ? '<span class="text-blue-600 font-bold"> (WK)</span>' : ''}
+                            </td>
+                            <td class="px-3 py-2 text-right border">${status}</td>
+                            <td class="px-3 py-2 text-right border">${player.runs}</td>
+                            <td class="px-3 py-2 text-right border">${player.balls}</td>
+                            <td class="px-3 py-2 text-right border">${player.fours}</td>
+                            <td class="px-3 py-2 text-right border">${player.sixes}</td>
+                        </tr>
+                    `;
+                });
+                
+                html += `</tbody></table></div>`;
+                
+                // Bowling for team 1
+                html += `<h4 class="font-bold mt-4 mb-2">${matchState.teams.team1.name} Bowling</h4>`;
+                html += `<div class="overflow-x-auto">`;
+                html += `<table class="w-full text-sm border-collapse">`;
+                html += `
+                    <thead>
+                        <tr class="bg-gray-100">
+                            <th class="px-3 py-2 text-left border">Bowler</th>
+                            <th class="px-3 py-2 text-right border">O</th>
+                            <th class="px-3 py-2 text-right border">M</th>
+                            <th class="px-3 py-2 text-right border">R</th>
+                            <th class="px-3 py-2 text-right border">W</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                `;
+                
+                matchState.teams.team1.players.forEach(player => {
+                    const stats = player.bowlerStats;
+                    if (stats.overs > 0 || stats.ballsBowled > 0) {
+                        html += `
+                            <tr class="border-t">
+                                <td class="px-3 py-2 border">${player.name}</td>
+                                <td class="px-3 py-2 text-right border">${stats.overs}.${stats.ballsBowled % 6}</td>
+                                <td class="px-3 py-2 text-right border">${stats.maidens}</td>
+                                <td class="px-3 py-2 text-right border">${stats.runsConceded}</td>
+                                <td class="px-3 py-2 text-right border">${stats.wickets}</td>
+                            </tr>
+                        `;
+                    }
+                });
+                
+                html += `</tbody></table></div>`;
+                
+                // Team 2 innings summary
+                const team2Inning = matchState.teams.team2.innings[0];
+                html += `
+                    <div class="mt-4 text-sm">
+                        <p><strong>Total:</strong> ${team2Inning.runs}/${team2Inning.wickets} (${team2Inning.overs}.${team2Inning.balls} overs)</p>
+                        <p><strong>Extras:</strong> ${team2Inning.extras} (w ${team2Inning.wides}, nb ${team2Inning.noballs}, b ${team2Inning.byes}, lb ${team2Inning.legbyes})</p>
+                    </div>
+                `;
+                
+                // Match result
+                if (matchState.completed) {
+                    const team1Runs = matchState.teams.team1.innings[0].runs;
+                    const team2Runs = matchState.teams.team2.innings[0].runs;
+                    
+                    let result = '';
+                    if (team1Runs > team2Runs) {
+                        const margin = team1Runs - team2Runs;
+                        result = `${matchState.teams.team1.name} won by ${margin} runs`;
+                    } else if (team2Runs > team1Runs) {
+                        const wicketsLeft = 10 - matchState.teams.team2.innings[0].wickets;
+                        result = `${matchState.teams.team2.name} won by ${wicketsLeft} wickets`;
+                    } else {
+                        result = 'Match tied';
+                    }
+                    
+                    html += `<div class="mt-4 p-3 bg-yellow-100 rounded"><strong>Result:</strong> ${result}</div>`;
+                }
+                
+                html += `</div>`;
+            }
+            
+            return html;
+        }
+
+        function exportAsJson() {
+            const dataStr = JSON.stringify(matchState, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportName = `cricket_score_${matchState.teams.team1.name}_vs_${matchState.teams.team2.name}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportName);
+            linkElement.click();
+        }
+
+        function exportAsPdf() {
+            alert('PDF export would be implemented with a library like jsPDF or browser print functionality');
+            // In a real implementation, we would use jsPDF or similar library
+            // to convert the scorecard HTML to PDF format
+        }
+
+        function initializeWagonWheel() {
+            const ctx = document.getElementById('wagon-wheel-chart').getContext('2d');
+            wagonWheelChart = new Chart(ctx, {
+                type: 'polarArea',
+                data: {
+                    labels: ['Off Side', 'Leg Side', 'Straight'],
+                    datasets: [{
+                        data: [0, 0, 0],
+                        backgroundColor: [
+                            'rgba(54, 162, 235, 0.5)',
+                            'rgba(255, 99, 132, 0.5)',
+                            'rgba(75, 192, 192, 0.5)'
+                        ],
+                        borderColor: [
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(75, 192, 192, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
